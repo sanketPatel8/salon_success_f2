@@ -316,6 +316,23 @@ export default function AdminAiMentorStudio({
 
     setUploadingSourceIndex(index);
     try {
+      const savedKnowledgeFiles = data?.settings.knowledgeFiles ?? [];
+      if (index >= savedKnowledgeFiles.length) {
+        const draftSettings: AiMentorSettingsInput = {
+          ...form,
+          conversationStarters: fromMultiline(startersText),
+          knowledgeSources: fromMultiline(knowledgeText),
+          vectorStoreId: form.vectorStoreId?.trim() || null,
+          knowledgeFiles: form.knowledgeFiles.map((source) => ({
+            ...source,
+            label: source.label.trim(),
+            sourcePath: source.sourcePath.trim() || "pending-upload",
+          })),
+        };
+
+        await saveMutation.mutateAsync(draftSettings);
+      }
+
       const response = await fetch(`/api/admin/ai/knowledge/upload/${index}`, {
         method: "POST",
         headers: {
@@ -366,7 +383,7 @@ export default function AdminAiMentorStudio({
         ...current.knowledgeFiles,
         {
           label: "New knowledge source",
-          sourcePath: "",
+          sourcePath: "pending-upload",
           enabled: true,
           sourceType: "file",
           lastSyncedAt: null,
@@ -841,7 +858,7 @@ export default function AdminAiMentorStudio({
                     <div className="space-y-2">
                       <Label>Uploaded server path</Label>
                       <Input
-                        value={file.sourcePath}
+                        value={file.sourcePath === "pending-upload" ? "" : file.sourcePath}
                         readOnly
                         placeholder="Choose a file below to upload it to the server"
                         onChange={(event: ChangeEvent<HTMLInputElement>) =>
