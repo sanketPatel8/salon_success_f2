@@ -325,8 +325,11 @@ export default function AdminAiMentorStudio({
         },
         body: file,
       });
-      const body = await response.json();
+      const body = await response.json().catch(() => ({}));
       if (!response.ok) {
+        if (response.status === 413) {
+          throw new Error("This file is larger than the 50 MB upload limit.");
+        }
         throw new Error(body.message || "Upload failed");
       }
 
@@ -854,7 +857,6 @@ export default function AdminAiMentorStudio({
                         <Input
                           id={`knowledge-upload-${index}`}
                           type="file"
-                          accept=".pdf,.doc,.docx,.txt,.md,.json,.csv,.pptx,.xlsx,.zip"
                           disabled={uploadingSourceIndex !== null}
                           onChange={(event) => {
                             void handleKnowledgeUpload(index, event.target.files?.[0]);
@@ -866,7 +868,7 @@ export default function AdminAiMentorStudio({
                         )}
                       </div>
                       <p className="text-xs text-slate-500">
-                        PDF, Word, text, CSV, spreadsheet, presentation, or ZIP. Maximum 50 MB per upload.
+                        Accepted: PDF, DOC/DOCX, TXT, MD, JSON, CSV, PPTX, XLSX, or ZIP. Maximum 50 MB per upload.
                       </p>
                     </div>
                   </div>
